@@ -1,0 +1,168 @@
+1. before starting make a promt.pd file and keep on adding all the prompts given here in it.
+
+2. think like you hold 15 years of experience in the full stack development analyse the following prompt in deatil and start buikding a full stack website 
+
+Here's a comprehensive, production-grade prompt — written the way a senior engineer would spec it out before handing it to a dev team or an AI agent:
+
+---
+
+## Project Brief: Student Information System — Lovely University
+
+### Context & Objective
+Build a full-stack web application that manages and displays academic records for 50 students at Lovely University, split evenly across two branches — CSE (25 students) and AIML (25 students). The system must support reliable data fetching from a persistent database and present it through a clean, filterable frontend interface.
+
+---
+
+### 1. Tech Stack (specify exact versions where possible)
+- **Frontend**: React 18+ (Vite), Tailwind CSS, Axios
+- **Backend**: Node.js (LTS) + Express.js
+- **Database**: MongoDB (Mongoose ODM) — alternative: PostgreSQL with Prisma if relational structure is preferred
+- **Environment Management**: dotenv
+- **API Testing**: Provide a Postman collection or REST client file for manual verification
+- **Dev Tools**: Nodemon for backend hot-reload, ESLint + Prettier for code consistency
+
+---
+
+### 2. Database Design
+
+**Collection/Table: `students`**
+
+| Field | Type | Constraints |
+|---|---|---|
+| `_id` | ObjectId / UUID | Auto-generated primary key |
+| `rollNumber` | String | Unique, format: `LPU24CSE001` / `LPU24AIML001` |
+| `fullName` | String | Required |
+| `branch` | Enum (`CSE`, `AIML`) | Required, indexed for filtering |
+| `cgpa` | Number | Required, range 6.0–10.0, 2 decimal precision |
+| `parentsName` | String | Required |
+| `phoneNumber` | String | Required, 10-digit validated pattern |
+| `email` | String | Optional, auto-generated based on name |
+| `semester` | Number | Optional, range 1–8 |
+| `createdAt` / `updatedAt` | Timestamp | Auto-managed by Mongoose |
+
+**Indexing strategy**: Add an index on `branch` and `rollNumber` since these will be the most frequently queried fields — this matters even at small scale as a demonstration of proper DB design.
+
+---
+
+### 3. Backend Architecture
+
+Follow an **MVC pattern** with clear separation of concerns:
+
+```
+/backend
+  /config
+    db.js                 → DB connection logic
+  /models
+    Student.js             → Mongoose schema
+  /controllers
+    studentController.js   → Business logic for each route
+  /routes
+    studentRoutes.js       → Route definitions
+  /middleware
+    errorHandler.js        → Centralized error handling
+    validateRequest.js     → Input validation (Joi or express-validator)
+  /seed
+    seedStudents.js        → Script to populate 50 records
+  server.js
+  .env
+  package.json
+```
+
+**Required API Endpoints:**
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/students` | Fetch all students (support pagination via `?page=&limit=`) |
+| GET | `/api/students/branch/:branch` | Fetch students filtered by CSE or AIML |
+| GET | `/api/students/:id` | Fetch single student by ID |
+| GET | `/api/students/search?name=` | Case-insensitive partial name search |
+| POST | `/api/students` | (Optional, for admin use) Add a new student |
+| PUT | `/api/students/:id` | (Optional) Update student record |
+| DELETE | `/api/students/:id` | (Optional) Remove student record |
+
+**Non-functional backend requirements:**
+- Centralized error handling middleware — return consistent JSON error shape: `{ success: false, message, statusCode }`
+- Input validation on all POST/PUT routes
+- CORS configured for frontend origin only (not wildcard `*` in production)
+- Rate limiting on search endpoint (basic express-rate-limit) to simulate production readiness
+- Environment-based config (`.env` for `MONGO_URI`, `PORT`, `NODE_ENV`)
+- Structured logging (basic Morgan middleware for request logs)
+
+---
+
+### 4. Frontend Architecture
+
+```
+/frontend
+  /src
+    /api
+      studentApi.js         → Centralized Axios instance + API calls
+    /components
+      StudentCard.jsx
+      StudentTable.jsx
+      BranchFilter.jsx
+      SearchBar.jsx
+      StudentModal.jsx
+      Loader.jsx
+      ErrorBanner.jsx
+    /pages
+      Home.jsx
+      StudentDetail.jsx
+    /hooks
+      useStudents.js         → Custom hook for fetching/filtering logic
+    App.jsx
+    main.jsx
+  package.json
+  tailwind.config.js
+```
+
+**Functional requirements:**
+- **Home page**: Displays all 50 students in a responsive table (desktop) / card grid (mobile).
+- **Branch filter**: Toggle/tabs for "All / CSE / AIML" — triggers a fresh API call, not just client-side filtering (to demonstrate real query-based fetching).
+- **Search bar**: Debounced (300ms) live search hitting the `/search` endpoint.
+- **Student detail modal/page**: On row/card click, fetch and show full details — Full Name, Branch, CGPA, Parent's Name, Phone Number, Roll Number.
+- **Loading & error states**: Skeleton loaders while fetching; graceful error banner on API failure; empty state if no results.
+- **Pagination or infinite scroll**: Since data is small (50 records) this is optional, but structure the fetch hook to support it for scalability.
+
+**UI/UX requirements:**
+- Use Tailwind CSS with a clean, modern academic-dashboard aesthetic (avoid generic Bootstrap look).
+- Responsive breakpoints for mobile, tablet, desktop.
+- CGPA should have visual indication (e.g., color-coded badge: green ≥8.5, yellow 7–8.5, red <7).
+- Branch badges color-coded (CSE vs AIML).
+
+---
+
+### 5. Data Seeding
+
+Provide a standalone `seedStudents.js` script that:
+- Connects to the DB using the same connection config as the main app.
+- Generates 25 CSE + 25 AIML students with realistic, varied dummy data (different names, believable Indian names/phone numbers/CGPA distribution — not just incrementing dummy values).
+- Clears existing data before reseeding (idempotent script) — include a confirmation flag or safe check to avoid accidental data loss.
+- Logs a summary after seeding: `✅ 50 students inserted (25 CSE, 25 AIML)`.
+
+---
+
+### 6. Testing & Validation
+- Provide at least basic unit tests for backend controllers (Jest or Mocha) — test the `GET` endpoints for correct status codes and response shape.
+- Include a Postman collection (or `.http` file) covering all endpoints for manual QA.
+
+---
+
+### 7. Documentation
+Deliver a `README.md` covering:
+- Project overview and architecture diagram (text-based is fine)
+- Setup instructions (env variables, install steps, run commands for both frontend and backend)
+- API documentation (endpoint list, sample request/response)
+- Known limitations and possible future improvements (e.g., authentication, admin panel, CSV export)
+
+---
+
+### 8. Deliverables Checklist
+- [ ] Backend: models, controllers, routes, middleware, seed script
+- [ ] Frontend: components, pages, hooks, styling
+- [ ] Working DB connection with 50 seeded records (25 CSE, 25 AIML)
+- [ ] Full data flow verified: DB → API → Frontend fetch → UI render
+- [ ] README with setup + run instructions
+- [ ] Postman collection or equivalent API test file
+
+3. start building

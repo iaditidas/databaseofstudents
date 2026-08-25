@@ -1,0 +1,46 @@
+### Lovely University Student Information System API Manual QA Suite
+
+### 1. API Health Check
+GET http://localhost:5000/health
+
+### 2. Fetch All Students (Paginated)
+GET http://localhost:5000/api/students?page=1&limit=10
+
+### 3. Fetch CSE Branch Students
+GET http://localhost:5000/api/students/branch/CSE
+
+### 4. Fetch AIML Branch Students
+GET http://localhost:5000/api/students/branch/AIML
+
+### 5. Live Partial Name Search
+GET http://localhost:5000/api/students/search?name=Aarav
+
+### 6. Get Student by Roll Number
+GET http://localhost:5000/api/students/LPU24CSE001
+
+### 7. Create New Student Record
+POST http://localhost:5000/api/students
+Content-Type: application/json
+
+{
+  "rollNumber": "LPU24CSE026",
+  "fullName": "Vikramaditya Rao",
+  "branch": "CSE",
+  "cgpa": 9.25,
+  "parentsName": "Venkatesh Rao",
+  "phoneNumber": "9876549999",
+  "email": "vikramaditya.rao@lpu.in",
+  "semester": 4
+}
+
+### 8. Update Student Record
+PUT http://localhost:5000/api/students/LPU24CSE001
+Content-Type: application/json
+
+{
+  "cgpa": 9.60,
+  "semester": 5
+}
+
+### 9. Delete Student Record
+DELETE http://localhost:5000/api/students/LPU24CSE026
