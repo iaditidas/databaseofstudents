@@ -65,9 +65,9 @@ app.use((req, res, next) => {
 // Centralized Error Middleware
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
-if (process.env.NODE_ENV !== 'test') {
+if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log(`🚀 [Server] Lovely University SIS API running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
   });
