@@ -13,9 +13,10 @@ export const useStudents = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
-  const [selectedStudent, setSelectedStudent] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalLoading, setModalLoading] = useState(false);
+  // State to track direct DB fetching per student
+  const [fetchedDetails, setFetchedDetails] = useState({});
+  const [loadingDetails, setLoadingDetails] = useState({});
+  const [expandedIds, setExpandedIds] = useState({});
 
   // Debounce ref for search query execution
   const searchTimeoutRef = useRef(null);
@@ -99,30 +100,44 @@ export const useStudents = () => {
     }
   };
 
-  // Open Modal and Fetch Detailed Record
-  const openStudentModal = async (studentOrId) => {
-    setIsModalOpen(true);
-    if (typeof studentOrId === 'object' && studentOrId !== null) {
-      setSelectedStudent(studentOrId);
-    }
-    
-    setModalLoading(true);
+  // Direct DB Fetching for a specific student ID
+  const fetchStudentFromDb = async (studentId) => {
+    if (!studentId) return;
+
+    // Set loading state for this specific student
+    setLoadingDetails((prev) => ({ ...prev, [studentId]: true }));
+    setExpandedIds((prev) => ({ ...prev, [studentId]: true }));
+
     try {
-      const idToFetch = typeof studentOrId === 'object' ? studentOrId._id || studentOrId.rollNumber : studentOrId;
-      const response = await studentApi.getStudentById(idToFetch);
+      const response = await studentApi.getStudentById(studentId);
       if (response.data) {
-        setSelectedStudent(response.data);
+        setFetchedDetails((prev) => ({
+          ...prev,
+          [studentId]: {
+            ...response.data,
+            fetchedAt: new Date().toLocaleTimeString(),
+          },
+        }));
       }
     } catch (err) {
-      console.error('Error fetching student details:', err);
+      console.error(`Error fetching student ${studentId} directly from DB:`, err);
     } finally {
-      setModalLoading(false);
+      setLoadingDetails((prev) => ({ ...prev, [studentId]: false }));
     }
   };
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setSelectedStudent(null);
+  // Toggle student inline details expansion
+  const toggleStudentExpand = (studentId) => {
+    if (!studentId) return;
+
+    setExpandedIds((prev) => {
+      const isCurrentlyExpanded = !!prev[studentId];
+      if (!isCurrentlyExpanded && !fetchedDetails[studentId]) {
+        // Fetch from DB if not already fetched
+        fetchStudentFromDb(studentId);
+      }
+      return { ...prev, [studentId]: !isCurrentlyExpanded };
+    });
   };
 
   return {
@@ -134,14 +149,14 @@ export const useStudents = () => {
     page,
     totalPages,
     totalCount,
-    selectedStudent,
-    isModalOpen,
-    modalLoading,
+    fetchedDetails,
+    loadingDetails,
+    expandedIds,
     handleBranchChange,
     handleSearchChange,
     handlePageChange,
-    openStudentModal,
-    closeModal,
+    fetchStudentFromDb,
+    toggleStudentExpand,
     refetch: () => loadData(activeBranch, searchTerm, page),
   };
 };

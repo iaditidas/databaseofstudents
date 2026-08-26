@@ -1,11 +1,10 @@
 import React from 'react';
-import { GraduationCap, Users, Cpu, Brain, Sparkles, FilterX } from 'lucide-react';
+import { GraduationCap, Users, Cpu, Brain, Sparkles, FilterX, Database } from 'lucide-react';
 import useStudents from '../hooks/useStudents';
 import BranchFilter from '../components/BranchFilter';
 import SearchBar from '../components/SearchBar';
 import StudentTable from '../components/StudentTable';
 import StudentCard from '../components/StudentCard';
-import StudentModal from '../components/StudentModal';
 import Pagination from '../components/Pagination';
 import Loader from '../components/Loader';
 import ErrorBanner from '../components/ErrorBanner';
@@ -20,20 +19,18 @@ const Home = () => {
     page,
     totalPages,
     totalCount,
-    selectedStudent,
-    isModalOpen,
-    modalLoading,
+    fetchedDetails,
+    loadingDetails,
+    expandedIds,
     handleBranchChange,
     handleSearchChange,
     handlePageChange,
-    openStudentModal,
-    closeModal,
+    fetchStudentFromDb,
+    toggleStudentExpand,
     refetch,
   } = useStudents();
 
   // Compute summary stats dynamically
-  const cseCount = students.filter((s) => s.branch === 'CSE').length;
-  const aimlCount = students.filter((s) => s.branch === 'AIML').length;
   const avgCgpa =
     students.length > 0
       ? (students.reduce((acc, s) => acc + s.cgpa, 0) / students.length).toFixed(2)
@@ -58,7 +55,7 @@ const Home = () => {
                 </span>
               </div>
               <p className="text-xs text-slate-400 font-medium hidden sm:block">
-                Academic Student Record System • CSE & AIML Departments
+                Academic Student Record System • Direct Database Query Engine
               </p>
             </div>
           </div>
@@ -117,6 +114,17 @@ const Home = () => {
           </div>
         </section>
 
+        {/* Info Banner for Direct DB Fetch */}
+        <section className="p-4 rounded-2xl glass-card border border-amber-500/20 bg-amber-500/5 flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400">
+            <Database className="w-5 h-5" />
+          </div>
+          <div className="text-xs">
+            <span className="font-bold text-amber-300">Direct Database Fetch Enabled:</span> Click the{' '}
+            <span className="font-bold text-amber-400 px-1.5 py-0.5 rounded bg-amber-500/20">Fetch DB Data</span> button on any student row/card below to fetch full details directly from the database server and view them inline without pop-ups.
+          </div>
+        </section>
+
         {/* Filter & Search Toolbar */}
         <section className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
           <BranchFilter
@@ -160,19 +168,29 @@ const Home = () => {
             <div className="hidden md:block">
               <StudentTable
                 students={students}
-                onSelectStudent={openStudentModal}
+                fetchedDetails={fetchedDetails}
+                loadingDetails={loadingDetails}
+                expandedIds={expandedIds}
+                onFetchDbData={toggleStudentExpand}
+                onToggleExpand={toggleStudentExpand}
               />
             </div>
 
             {/* Mobile Card Grid */}
             <div className="grid grid-cols-1 gap-4 md:hidden">
-              {students.map((student) => (
-                <StudentCard
-                  key={student._id || student.rollNumber}
-                  student={student}
-                  onSelect={openStudentModal}
-                />
-              ))}
+              {students.map((student) => {
+                const sId = student._id || student.rollNumber;
+                return (
+                  <StudentCard
+                    key={sId}
+                    student={student}
+                    fetchedDetail={fetchedDetails[sId]}
+                    isLoading={loadingDetails[sId]}
+                    isExpanded={expandedIds[sId]}
+                    onFetchDbData={toggleStudentExpand}
+                  />
+                );
+              })}
             </div>
 
             {/* Pagination Controls */}
@@ -185,14 +203,6 @@ const Home = () => {
           </div>
         )}
       </main>
-
-      {/* Student Detail Modal */}
-      <StudentModal
-        student={selectedStudent}
-        isOpen={isModalOpen}
-        onClose={closeModal}
-        isLoading={modalLoading}
-      />
     </div>
   );
 };
